@@ -16,7 +16,7 @@ const JobSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "interview", "declined"],
+      enum: ["pending", "interview", "declined", "offer", "accepted"],
       default: "pending",
     },
     createdBy: {

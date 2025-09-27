@@ -43,7 +43,7 @@ const login = async (req, res, next) => {
     if (!user) {
       throw new UnauthenticatedError("Invalid Credentials");
     }
-    // add password validation here, e.g. user.comparePassword(password)
+    // compare password
     const isPasswordCorrect = await user.comparePassword(password);
     if (!isPasswordCorrect) {
       throw new UnauthenticatedError("Invalid Credentials");

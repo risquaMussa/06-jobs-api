@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import uniqueValidator from "mongoose-unique-validator";
 
 const UserSchema = new mongoose.Schema({
   name: {
@@ -25,6 +26,7 @@ const UserSchema = new mongoose.Schema({
   },
 });
 
+UserSchema.plugin(uniqueValidator);
 // hash password before save (only when modified)
 UserSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
