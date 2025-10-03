@@ -1,0 +1,325 @@
+openapi: 3.0.3
+info:
+  title: Jobs API
+  version: "1.0"
+  description: >
+    Job tracking API built with Node.js & Express.
+    Auth endpoints are public; Jobs endpoints require JWT Bearer auth.
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local dev
+  - url: https://jobs-api-risqua.onrender.com/api/v1
+    description: Render (prod)
+
+tags:
+  - name: Auth
+    description: Registration and login
+  - name: Jobs
+    description: CRUD for job records (protected)
+  - name: Health
+    description: Health endpoints
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register User
+      security: []   # public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterUserRequest'
+            examples:
+              sampleUser:
+                summary: Example registration body
+                value:
+                  name: "Risqua2025"
+                  email: "risrendeer@email.com"
+                  password: "654321"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login User
+      security: []   # public
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginUserRequest'
+            examples:
+              sampleLogin:
+                value:
+                  email: "risrendeer@email.com"
+                  password: "654321"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /jobs:
+    get:
+      tags: [Jobs]
+      summary: Get all jobs for the authenticated user
+      responses:
+        "200":
+          description: List of jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  jobs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Job'
+    post:
+      tags: [Jobs]
+      summary: Create a job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateJobRequest'
+            examples:
+              sampleCreate:
+                value:
+                  company: "Google"
+                  position: "Front-End Developer"
+                  status: "pending"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /jobs/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+        description: Job ID (Mongo ObjectId)
+    get:
+      tags: [Jobs]
+      summary: Get a single job by id
+      responses:
+        "200":
+          description: Job found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      tags: [Jobs]
+      summary: Update a job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateJobRequest'
+            examples:
+              sampleUpdate:
+                value:
+                  company: "Meta"
+                  position: "Backend Engineer"
+                  status: "interview"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Jobs]
+      summary: Delete a job
+      responses:
+        "204":
+          description: Deleted (no content)
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /health:
+    get:
+      tags: [Health]
+      summary: Service health ping
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterUserRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          example: "Ada Lovelace"
+        email:
+          type: string
+          format: email
+          example: "ada@example.com"
+        password:
+          type: string
+          minLength: 6
+          example: "secret123"
+
+    LoginUserRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: "ada@example.com"
+        password:
+          type: string
+          example: "secret123"
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        user:
+          type: object
+          properties:
+            name: { type: string, example: "Risqua2025" }
+            email: { type: string, example: "risrendeer@email.com" }
+
+    Job:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: "66f1b7f2e9c2a1d3a0a12bcd"
+        company:
+          type: string
+          example: "Google"
+        position:
+          type: string
+          example: "Front-End Developer"
+        status:
+          type: string
+          enum: [pending, interview, declined, accepted]
+          example: "pending"
+        createdBy:
+          type: string
+          description: User id
+          example: "66f1b7f2e9c2a1d3a0a12aaa"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateJobRequest:
+      type: object
+      required: [company, position]
+      properties:
+        company: { type: string }
+        position: { type: string }
+        status:
+          type: string
+          enum: [pending, interview, declined, accepted]
+          example: "pending"
+
+    UpdateJobRequest:
+      type: object
+      properties:
+        company: { type: string }
+        position: { type: string }
+        status:
+          type: string
+          enum: [pending, interview, declined, accepted]
+
+    ErrorResponse:
+      type: object
+      properties:
+        msg:
+          type: string
+          example: "Something went wrong"
+
+
+security:
+  - bearerAuth: []
